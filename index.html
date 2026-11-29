@@ -413,20 +413,30 @@ input:focus,textarea:focus{border-color:var(--brand)}
     if(cnt) cnt.textContent = '共 ' + c.total + ' 人';
   }
 
+  var codesExpanded = false;   // 兑换码是否展开全部；默认只显示最新一条
   function renderCodes(){
     var box = document.getElementById('codeList');
     if(!box) return;
+    var list = state.codes.slice().sort(function(a, b){ return Number(b.id) - Number(a.id); });
+    if(!list.length){ box.innerHTML = '<div class="hint">还没有兑换码</div>'; return; }
+    var showAll = codesExpanded || list.length <= 1;
     var html = '';
-    state.codes.forEach(function(c){
+    (showAll ? list : list.slice(0, 1)).forEach(function(c){
       html += '<div class="codeitem"><span class="codetext">' + esc(c.content) + '</span>' +
         '<button class="mini" data-codecopy="' + esc(c.content) + '">复制</button>' +
         (isAdmin ? '<button class="mini" data-codedel="' + c.id + '">删除</button>' : '') + '</div>';
     });
-    box.innerHTML = html || '<div class="hint">还没有兑换码</div>';
+    if(list.length > 1){
+      html += '<button class="mini" id="btnCodeToggle" style="margin-top:9px;padding:6px 14px">' +
+        (showAll ? '收起 ▲' : '展开其余 ' + (list.length - 1) + ' 条 ▼') + '</button>';
+    }
+    box.innerHTML = html;
+    var tg = document.getElementById('btnCodeToggle');
+    if(tg) tg.onclick = function(){ codesExpanded = !codesExpanded; renderCodes(); };
   }
   async function codeAction(ev){
     var btn = ev.target.closest('button');
-    if(!btn) return;
+    if(!btn || btn.id === 'btnCodeToggle') return;
     var ds = btn.dataset;
     try {
       if(ds.codecopy){
@@ -584,7 +594,7 @@ input:focus,textarea:focus{border-color:var(--brand)}
       '<div class="hint" id="myHint"></div></div>' +
       '<div id="list" class="grid"></div>' +
       '<div class="card"><h2>兑换码</h2><div id="codeList"></div>' +
-      '<div class="hint" style="margin-top:8px">点「复制」即可粘贴使用</div></div>' +
+      '<div class="hint" style="margin-top:8px">默认显示最新一条，点「展开其余」看更多；点「复制」即可粘贴使用</div></div>' +
       '<div class="card"><a class="mini" href="./diagnose.html" style="display:inline-block;text-decoration:none">打不开？点这里自检网络</a>' +
       '<div class="hint" style="margin-top:8px">检测这台设备能否访问登记数据，全程只读、不改数据。</div></div>' +
       '<div class="note">没摸到是默认状态，不用额外登记。绿色大块＝已摸满，蓝色大块＝已种果，蓝色按钮＝种果了。底色：绿＝两项都完成，红＝两项待办，橙＝没摸到。没种果的排前面，完成的排最后；点自己卡片右下角「这是我的」，你的卡片会置顶到第一位。</div>';
@@ -695,6 +705,11 @@ input:focus,textarea:focus{border-color:var(--brand)}
     app.innerHTML =
       '<div class="top"><div><h1>果子登记 · 管理台</h1><div class="sub">一条链接发群里，成员自己点名字登记</div></div>' +
       '<button class="btn" id="btnRefresh">刷新</button></div>' +
+      '<div class="card"><h2>兑换码 · 添加</h2>' +
+      '<div class="row"><input type="text" id="newCode" placeholder="输入兑换码，可一次粘贴多行">' +
+      '<button class="btn primary" id="btnAddCode">添加</button></div>' +
+      '<div class="hint" style="margin-top:8px">默认显示最新一条，点「展开其余」看更多；兑换码会显示在共享页，任何拿到链接的人都能看到并复制</div>' +
+      '<div id="codeList" style="margin-top:12px"></div></div>' +
       '<div class="card"><h2>共享链接</h2><div class="share" id="shareText"></div>' +
       '<button class="btn primary" id="btnCopyShare">复制共享链接发群里</button></div>' +
       '<div class="card"><div class="row between"><div class="field"><label>查看日期</label>' +
@@ -717,11 +732,6 @@ input:focus,textarea:focus{border-color:var(--brand)}
       '<button class="mini" id="btnBulkPlantOff">批量关种果</button>' +
       '<button class="mini" id="btnBulkDel">批量删除</button></div>' +
       '<div id="adminList" class="grid"></div></div>' +
-      '<div class="card"><h2>兑换码</h2>' +
-      '<div class="row"><input type="text" id="newCode" placeholder="输入兑换码，可一次粘贴多行">' +
-      '<button class="btn primary" id="btnAddCode">添加</button></div>' +
-      '<div id="codeList" style="margin-top:12px"></div>' +
-      '<div class="hint" style="margin-top:8px">兑换码会显示在共享页，任何拿到链接的人都能看到并复制</div></div>' +
       '<div class="card"><h2>数据清理</h2><div class="hint" id="cleanInfo"></div>' +
       '<button class="mini" id="btnClean" style="margin-top:10px">立即清理历史记录</button></div>' +
       '<div class="card"><h2>网络诊断</h2>' +
